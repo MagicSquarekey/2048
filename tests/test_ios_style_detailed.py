@@ -180,10 +180,11 @@ class TestIOSBoardConfig(unittest.TestCase):
         """测试棋盘尺寸配置"""
         from src.config import BOARD_SIZE, TILE_SIZE, TILE_GAP, BOARD_PADDING
 
-        # 验证棋盘大小
-        self.assertEqual(BOARD_SIZE, 4)  # 2048标准4x4棋盘
+        self.assertEqual(BOARD_SIZE, 6)
+        self.assertEqual(TILE_SIZE, 60)
+        self.assertEqual(TILE_GAP, 8)
+        self.assertEqual(BOARD_PADDING, 12)
 
-        # 验证尺寸类型和范围
         self.assertIsInstance(TILE_SIZE, int)
         self.assertGreater(TILE_SIZE, 50)
         self.assertLess(TILE_SIZE, 150)
@@ -197,11 +198,13 @@ class TestIOSBoardConfig(unittest.TestCase):
 
     def test_board_position(self):
         """测试棋盘位置计算"""
-        from src.config import WINDOW_WIDTH, BOARD_SIZE, TILE_SIZE, TILE_GAP, BOARD_X
+        from src.config import WINDOW_WIDTH, BOARD_SIZE, TILE_SIZE, TILE_GAP, BOARD_X, BOARD_PADDING
+        from src.views.board_view import BoardView
 
-        # 验证棋盘居中计算
-        expected_x = (WINDOW_WIDTH - (TILE_SIZE * BOARD_SIZE + TILE_GAP * (BOARD_SIZE - 1))) // 2
+        outer = TILE_SIZE * BOARD_SIZE + TILE_GAP * (BOARD_SIZE - 1) + 2 * BOARD_PADDING
+        expected_x = (WINDOW_WIDTH - outer) // 2
         self.assertEqual(BOARD_X, expected_x)
+        self.assertEqual(BoardView().board_rect.centerx, WINDOW_WIDTH // 2)
 
 
 class TestIOSGameConfig(unittest.TestCase):

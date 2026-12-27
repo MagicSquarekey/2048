@@ -36,8 +36,15 @@ class _SoftCircleCache:
             steps = 6
             for i in range(steps, 0, -1):
                 r = max(1, int(r_ss * i / steps))
-                alpha = int(255 * (1 - i / (steps + 1)) ** 0.8)
-                pygame.draw.circle(hi, (*color, min(255, alpha)), (r_ss, r_ss), r)
+                # 核心保持高不透明度（生命淡出由 draw 的 set_alpha 统一控制），
+                # 仅外圈两环保留柔边半透明过渡，避免双重 alpha 相乘导致粒子过淡。
+                if i >= steps:
+                    alpha = 140
+                elif i == steps - 1:
+                    alpha = 190
+                else:
+                    alpha = 255
+                pygame.draw.circle(hi, (*color, alpha), (r_ss, r_ss), r)
             if ss > 1:
                 surf = pygame.transform.smoothscale(hi, (size * 2, size * 2))
             else:

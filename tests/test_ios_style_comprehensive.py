@@ -7,12 +7,16 @@ import sys
 import math
 import time
 import unittest
+import tempfile
 
 # 设置 pygame 使用 dummy 视频驱动（无头模式）
 os.environ['SDL_VIDEODRIVER'] = 'dummy'
 os.environ['SDL_AUDIODRIVER'] = 'dummy'
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from src.data_paths import redirect_data_dir  # noqa: E402
+redirect_data_dir(os.path.join(tempfile.gettempdir(), "2048_game_unittest_safe"))
 
 import pygame
 pygame.init()
@@ -370,22 +374,30 @@ class TestGameConfig(unittest.TestCase):
         """TC-005.03: 帧率 = 60"""
         self.assertEqual(FPS, 60)
 
-    def test_board_size_4x4(self):
-        """TC-005.04: 棋盘为 4x4"""
-        self.assertEqual(BOARD_SIZE, 4)
+    def test_board_size_6x6(self):
+        """TC-005.04: 棋盘为 6x6"""
+        self.assertEqual(BOARD_SIZE, 6)
 
     def test_tile_size_positive(self):
         """TC-005.05: 方块尺寸 > 0"""
         self.assertGreater(TILE_SIZE, 0)
+        self.assertEqual(TILE_SIZE, 60)
+        self.assertEqual(BOARD_PADDING, 12)
 
     def test_tile_gap_positive(self):
         """TC-005.06: 方块间距 > 0"""
         self.assertGreater(TILE_GAP, 0)
+        self.assertEqual(TILE_GAP, 8)
 
     def test_board_centered(self):
-        """TC-005.07: 棋盘水平居中"""
-        expected_x = (WINDOW_WIDTH - (TILE_SIZE * BOARD_SIZE + TILE_GAP * (BOARD_SIZE - 1))) // 2
+        """TC-005.07: 棋盘外框水平居中"""
+        from src.views.board_view import BoardView
+        outer = TILE_SIZE * BOARD_SIZE + TILE_GAP * (BOARD_SIZE - 1) + 2 * BOARD_PADDING
+        expected_x = (WINDOW_WIDTH - outer) // 2
         self.assertEqual(BOARD_X, expected_x)
+        bv = BoardView()
+        self.assertEqual(bv.board_rect.centerx, WINDOW_WIDTH // 2)
+        self.assertLess(bv.board_rect.bottom, 552)
 
     def test_initial_tiles_count(self):
         """TC-005.08: 初始方块 = 2"""
@@ -834,7 +846,7 @@ class TestRegression(unittest.TestCase):
         from src.models.tile import Tile
 
         board = GameBoard()
-        board.grid = [[None] * 4 for _ in range(4)]
+        board.grid = [[None] * board.size for _ in range(board.size)]
         board.grid[0][0] = Tile(value=2, row=0, col=0)
         board.grid[0][1] = Tile(value=2, row=0, col=1)
 
@@ -867,17 +879,20 @@ class TestRegression(unittest.TestCase):
         gs.start_game("challenge", {"move_limit": 50, "target_tile": 128})
         self.assertEqual(gs.mode, "challenge")
         self.assertEqual(gs.move_limit, 50)
+        gs_default = GameState()
+        gs_default.start_game("challenge")
+        self.assertEqual(gs_default.move_limit, 100)
+        self.assertEqual(gs_default.target_tile, 128)
 
     def test_undo_functionality(self):
         """TC-010.05: 撤销功能正常"""
         from src.models.game_state import GameState
-        from src.models.board import GameBoard
         from src.models.tile import Tile
 
         gs = GameState()
         gs.start_game("classic")
 
-        gs.board.grid = [[None] * 4 for _ in range(4)]
+        gs.board.grid = [[None] * gs.board.size for _ in range(gs.board.size)]
         gs.board.grid[0][0] = Tile(value=2, row=0, col=0)
         gs.board.grid[0][1] = Tile(value=2, row=0, col=1)
 
@@ -894,7 +909,7 @@ class TestRegression(unittest.TestCase):
         from src.models.tile import Tile
 
         board = GameBoard()
-        board.grid = [[None] * 4 for _ in range(4)]
+        board.grid = [[None] * board.size for _ in range(board.size)]
         board.grid[0][0] = Tile(value=1024, row=0, col=0)
         board.grid[0][1] = Tile(value=1024, row=0, col=1)
         board._slide_left()
@@ -907,15 +922,10 @@ class TestRegression(unittest.TestCase):
         from src.models.tile import Tile
 
         board = GameBoard()
-        values = [
-            [2, 4, 2, 4],
-            [4, 2, 4, 2],
-            [2, 4, 2, 4],
-            [4, 2, 4, 2],
-        ]
-        for r in range(4):
-            for c in range(4):
-                board.grid[r][c] = Tile(value=values[r][c], row=r, col=c)
+        n = board.size
+        for r in range(n):
+            for c in range(n):
+                board.grid[r][c] = Tile(value=2 if (r + c) % 2 == 0 else 4, row=r, col=c)
         board._check_game_state()
         self.assertTrue(board.is_game_over)
 
@@ -925,7 +935,7 @@ class TestRegression(unittest.TestCase):
         from src.models.tile import Tile
 
         board = GameBoard()
-        board.grid = [[None] * 4 for _ in range(4)]
+        board.grid = [[None] * board.size for _ in range(board.size)]
         board.grid[0][0] = Tile(value=2, row=0, col=0)
         board.score = 500
 

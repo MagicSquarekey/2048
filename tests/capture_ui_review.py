@@ -3,8 +3,16 @@
 
 import sys
 import os
+import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+
+os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
+os.environ.setdefault('SDL_AUDIODRIVER', 'dummy')
+
+# 在导入 pygame 与任何 src 页面/DataManager 前隔离存档目录
+from src.data_paths import redirect_data_dir
+redirect_data_dir(tempfile.mkdtemp(prefix="2048_ui_review_"))
 
 import pygame
 

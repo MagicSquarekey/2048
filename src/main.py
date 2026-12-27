@@ -147,11 +147,21 @@ def main() -> None:
             game_page = pm.get_page("game")
             result = game_page.get_game_result() if game_page else None
             pm.switch_to("result", result=result or {})
-        elif page_name == "pause":
-            # 暂停时同步暂停游戏计时
+        elif page_name == "revive_game":
             game_page = pm.get_page("game")
-            if game_page and game_page._game_state:
-                game_page._game_state.pause()
+            if game_page and game_page.perform_revive():
+                pm.switch_to("game", resume_existing=True)
+            else:
+                # 复活/继续失败时留在原结算页，不踢回主菜单
+                pass
+        elif page_name == "pause":
+            # 暂停时同步暂停游戏计时，并清空缓存输入与手势起点
+            game_page = pm.get_page("game")
+            if game_page:
+                if game_page._game_state:
+                    game_page._game_state.pause()
+                game_page._input_queue.clear()
+                game_page._swipe_start = None
             pm.push_page("pause")
         elif page_name == "resume":
             # 从暂停恢复，pop 暂停页并恢复计时

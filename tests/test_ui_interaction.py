@@ -4,6 +4,7 @@
 
 import os
 import sys
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -12,6 +13,9 @@ os.environ['SDL_AUDIODRIVER'] = 'dummy'
 
 # 添加项目根目录到 Python 路径 / Add project root to Python path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from src.data_paths import redirect_data_dir  # noqa: E402
+redirect_data_dir(os.path.join(tempfile.gettempdir(), "2048_game_unittest_safe"))
 
 import pygame  # noqa: E402
 
@@ -171,11 +175,12 @@ class TestLabelLayout(_DisplayTestCase):
         })
 
         cx = WINDOW_WIDTH // 2
-        self.assertEqual(page.title_label.rect.center, (cx, page.panel_rect.y + 46))
-        self.assertEqual(page.score_label.rect.center, (cx, page.panel_rect.y + 136))
+        self.assertEqual(page.title_label.rect.center, (cx, page.panel_rect.y + 44))
+        self.assertEqual(page.score_title.rect.center, (cx, page.panel_rect.y + 84))
+        self.assertEqual(page.score_label.rect.center, (cx, page.panel_rect.y + 124))
 
         page.score_label.set_text("1444")
-        self.assertEqual(page.score_label.rect.center, (cx, page.panel_rect.y + 136))
+        self.assertEqual(page.score_label.rect.center, (cx, page.panel_rect.y + 124))
 
 
 if __name__ == "__main__":

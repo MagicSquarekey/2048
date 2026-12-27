@@ -291,11 +291,9 @@ class TestIOSBoardConfigAcceptance(unittest.TestCase):
     """iOS棋盘配置验收测试"""
 
     def test_board_dimensions(self):
-        """测试棋盘尺寸配置"""
-        # 验证棋盘大小
-        self.assertEqual(BOARD_SIZE, 4)  # 2048标准4x4棋盘
+        """测试棋盘尺寸配置（6×6 爽快版）"""
+        self.assertEqual(BOARD_SIZE, 6)
 
-        # 验证尺寸类型和范围
         self.assertIsInstance(TILE_SIZE, int)
         self.assertGreater(TILE_SIZE, 50)
         self.assertLess(TILE_SIZE, 150)
@@ -307,16 +305,19 @@ class TestIOSBoardConfigAcceptance(unittest.TestCase):
         self.assertIsInstance(BOARD_PADDING, int)
         self.assertGreater(BOARD_PADDING, 0)
 
-        # 验证iOS优化值
-        self.assertEqual(TILE_SIZE, 90)
-        self.assertEqual(TILE_GAP, 12)
-        self.assertEqual(BOARD_PADDING, 16)  # 优化为8pt网格对齐
+        self.assertEqual(TILE_SIZE, 60)
+        self.assertEqual(TILE_GAP, 8)
+        self.assertEqual(BOARD_PADDING, 12)
 
     def test_board_position(self):
-        """测试棋盘位置计算"""
-        # 验证棋盘居中计算
-        expected_x = (WINDOW_WIDTH - (TILE_SIZE * BOARD_SIZE + TILE_GAP * (BOARD_SIZE - 1))) // 2
+        """测试棋盘位置计算（外框水平居中）"""
+        from src.views.board_view import BoardView
+        outer = TILE_SIZE * BOARD_SIZE + TILE_GAP * (BOARD_SIZE - 1) + 2 * BOARD_PADDING
+        expected_x = (WINDOW_WIDTH - outer) // 2
         self.assertEqual(BOARD_X, expected_x)
+        bv = BoardView()
+        self.assertEqual(bv.board_rect.centerx, WINDOW_WIDTH // 2)
+        self.assertLess(bv.board_rect.bottom, 552)
 
 
 class TestIOSSpacingConfigAcceptance(unittest.TestCase):

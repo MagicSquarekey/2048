@@ -5,8 +5,12 @@ import unittest
 import sys
 import os
 import time
+import tempfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
+
+from src.data_paths import redirect_data_dir  # noqa: E402
+redirect_data_dir(os.path.join(tempfile.gettempdir(), "2048_game_unittest_safe"))
 
 # 初始化 pygame（页面实例化需要字体系统）
 import pygame
@@ -341,11 +345,17 @@ class TestPerformance(unittest.TestCase):
 
     def test_config_import_time(self):
         """配置模块导入性能"""
+        import tempfile
+        from src.data_paths import redirect_data_dir
         start = time.time()
-        for _ in range(100):
-            import importlib
-            import src.config
-            importlib.reload(src.config)
+        try:
+            for _ in range(100):
+                import importlib
+                import src.config
+                importlib.reload(src.config)
+        finally:
+            # reload 会把 config.DATA_FILE 重置回 AppData，恢复测试重定向防污染真实存档
+            redirect_data_dir(os.path.join(tempfile.gettempdir(), "2048_game_unittest_safe"))
         elapsed = time.time() - start
 
         # 100次重载应在5秒内完成

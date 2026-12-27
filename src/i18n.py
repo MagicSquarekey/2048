@@ -18,8 +18,8 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "best_score": {"zh": "最高分", "en": "Best"},
     "total_games": {"zh": "总局数", "en": "Games"},
     "menu_subtitle": {"zh": "挑战你的数字极限", "en": "Push your number limits"},
-    "menu_hint": {"zh": "方向键 / WASD / 鼠标滑动 操作方块 · ESC 暂停",
-                  "en": "Arrows / WASD / Swipe to move · ESC to pause"},
+    "menu_hint": {"zh": "方向键/WASD/滑动操作 · H 提示 · Z 撤销 · ESC 暂停",
+                  "en": "Arrows/WASD/Swipe · H Hint · Z Undo · ESC Pause"},
     "time_challenge": {"zh": "计时挑战", "en": "Time Challenge"},
     "challenge_mode": {"zh": "挑战模式", "en": "Challenge Mode"},
     "settings": {"zh": "设置", "en": "Settings"},
@@ -32,19 +32,29 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "mode_timed": {"zh": "限时模式", "en": "Timed"},
     "mode_challenge": {"zh": "挑战模式", "en": "Challenge"},
     "mode_classic_desc": {"zh": "不限时间，挑战最高分！", "en": "No timer. Chase your best score!"},
-    "mode_timed_desc": {"zh": "60 秒内挑战目标分数！", "en": "Hit the target in 60 seconds!"},
-    "mode_challenge_desc": {"zh": "限定步数内合成目标方块！", "en": "Reach the target tile in limited moves!"},
+    "mode_timed_desc": {"zh": "60 秒内冲击 500 分！", "en": "Score 500 points in 60 seconds!"},
+    "mode_challenge_desc": {"zh": "100 步内合成目标 128！", "en": "Reach 128 in 100 moves!"},
 
     # === 游戏页面 / Game Page ===
     "back": {"zh": "← 返回", "en": "← Back"},
     "pause": {"zh": "暂停", "en": "Pause"},
     "undo": {"zh": "撤销", "en": "Undo"},
     "clean": {"zh": "清理", "en": "Clear"},
+    "hint": {"zh": "提示", "en": "Hint"},
     "revive": {"zh": "复活", "en": "Revive"},
     "props": {"zh": "道具", "en": "Props"},
+    "dir_left": {"zh": "向左", "en": "left"},
+    "dir_right": {"zh": "向右", "en": "right"},
+    "dir_up": {"zh": "向上", "en": "up"},
+    "dir_down": {"zh": "向下", "en": "down"},
+    "hint_move": {"zh": "提示：{dir}滑动", "en": "Hint: swipe {dir}"},
+    "toast_no_hint": {"zh": "没有可移动的方向", "en": "No valid move"},
+    "toast_revived": {"zh": "复活成功，继续游戏！", "en": "Revived! Keep playing."},
+    "toast_revive_only_end": {"zh": "结束或获胜后可复活继续", "en": "Revive is available after game over"},
     "mode_chip_classic": {"zh": "经典模式", "en": "Classic"},
     "mode_chip_timed": {"zh": "限时模式 · 剩余 {time}", "en": "Timed · {time} left"},
-    "mode_chip_challenge": {"zh": "挑战模式 · 剩余 {moves} 步", "en": "Challenge · {moves} moves left"},
+    "mode_chip_challenge": {"zh": "挑战模式 · 目标 {target} · 剩余 {moves} 步",
+                           "en": "Challenge · Target {target} · {moves} left"},
     "final_score_short": {"zh": "最终得分 {score}", "en": "Score {score}"},
 
     # === 暂停页面 / Pause Page ===
@@ -63,6 +73,9 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "elapsed_time": {"zh": "用时", "en": "Time"},
     "mode_label": {"zh": "模式", "en": "Mode"},
     "play_again": {"zh": "再来一局", "en": "Play Again"},
+    "revive_unlimited_hint": {"zh": "免费无限复活 · 无需观看广告", "en": "Unlimited free revives · No ads"},
+    "keep_going": {"zh": "继续游戏", "en": "Keep Going"},
+    "keep_playing_hint": {"zh": "继续挑战更高分", "en": "Keep chasing a higher score"},
 
     # === 设置页面 / Settings Page ===
     "settings": {"zh": "设置", "en": "Settings"},
@@ -90,6 +103,7 @@ TRANSLATIONS: Dict[str, Dict[str, str]] = {
     "achieved": {"zh": "已达成", "en": "Done"},
     "locked": {"zh": "未达成", "en": "Locked"},
     "no_achievements_hint": {"zh": "继续游戏解锁更多成就", "en": "Keep playing to unlock"},
+    "ach_unlocked": {"zh": "解锁成就：{name}", "en": "Achievement unlocked: {name}"},
 }
 
 # 语义别名（兼容旧调用）/ semantic aliases for legacy callers

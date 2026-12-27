@@ -30,6 +30,15 @@ _TILE_RADIUS = 14
 _SS = max(1, int(UI_SUPERSAMPLE))
 
 
+def tile_font_size(value: int) -> int:
+    """按方块值返回适配 60px 格子的字号，超 2048 档位按位数缩放 / Font size for tile value"""
+    if value in TILE_FONT_SIZES:
+        return TILE_FONT_SIZES[value]
+    digits = len(str(abs(int(value))))
+    base = {1: 28, 2: 26, 3: 22, 4: 18}.get(digits, 15)
+    return max(10, int(round(base * TILE_SIZE / 60)))
+
+
 class TileSurfaceCache:
     """
     方块 Surface 预渲染缓存 / Pre-rendered tile surface cache
@@ -111,7 +120,7 @@ class TileSurfaceCache:
             )
             surface_hi.blit(gloss, (pad_ss, pad_ss))
 
-            font_size = TILE_FONT_SIZES.get(value, 28) * ss
+            font_size = tile_font_size(value) * ss
             font = get_font_manager().get_font(font_size, bold=True)
             center = inner.center
             # 数字投影（向下 2*ss px 半透明深色），增强立体感
@@ -195,11 +204,9 @@ class BoardView:
         self._anim_total: float = 0    # 整轮动画总时长（秒），供输入队列查询进度
         self.shake = ScreenShake()     # 大合并震屏
         self._empty_cache: dict = {}   # 空格子内凹贴图缓存
-        self.board_rect = pygame.Rect(
-            BOARD_X, BOARD_Y,
-            TILE_SIZE * BOARD_SIZE + TILE_GAP * (BOARD_SIZE - 1) + BOARD_PADDING * 2,
-            TILE_SIZE * BOARD_SIZE + TILE_GAP * (BOARD_SIZE - 1) + BOARD_PADDING * 2,
-        )
+        outer = TILE_SIZE * BOARD_SIZE + TILE_GAP * (BOARD_SIZE - 1) + BOARD_PADDING * 2
+        self.board_rect = pygame.Rect(BOARD_X, BOARD_Y, outer, outer)
+        self._board_size: int = BOARD_SIZE
 
     def _get_empty_cell(self) -> pygame.Surface:
         """空格内凹贴图（底色 + 内侧暗边一次成型）/ Inset empty-cell surface"""
@@ -269,6 +276,13 @@ class BoardView:
             self.animations = []
             self.is_animating = False
 
+    def clear(self) -> None:
+        """清空动画列表与播放标记（用于撤销/复活定格后清理）/ Clear animation state"""
+        self.animations = []
+        self.is_animating = False
+        self._anim_elapsed = 0.0
+        self._anim_total = 0.0
+
     def update(self, dt: float) -> None:
         """更新动画 / Update animations"""
         self.shake.update(dt)
@@ -284,8 +298,10 @@ class BoardView:
             anim["tile"].reset_animation()
         self.animations = []
 
-    def draw(self, surface: pygame.Surface, board: GameBoard) -> None:
+    def draw(self, surface: pygame.Surface, board: Optional[GameBoard]) -> None:
         """绘制棋盘 / Draw board"""
+        size = board.size if board is not None else BOARD_SIZE
+        self._board_size = size
         ox, oy = self.shake.offset
         # 棋盘卡片：靛蓝辉光 + 玻璃卡片（随震屏偏移）
         shaken = self.board_rect.move(ox, oy)
@@ -294,10 +310,13 @@ class BoardView:
 
         # 空格子背景（内凹质感，缓存 blit）
         empty = self._get_empty_cell()
-        for row in range(BOARD_SIZE):
-            for col in range(BOARD_SIZE):
+        for row in range(size):
+            for col in range(size):
                 rect = TileRenderer.get_tile_rect(row, col)
                 surface.blit(empty, (rect.x + ox, rect.y + oy))
+
+        if board is None:
+            return
 
         elapsed = self._anim_elapsed
         animating = self.is_animating
@@ -334,11 +353,14 @@ class BoardView:
                 return anim
         return None
 
-    def get_cell_from_pos(self, pos: Tuple[int, int]) -> Optional[Tuple[int, int]]:
+    def get_cell_from_pos(
+        self, pos: Tuple[int, int], board: Optional[GameBoard] = None
+    ) -> Optional[Tuple[int, int]]:
         """根据屏幕坐标获取棋盘格子位置 / Get board cell from screen coordinates"""
+        size = board.size if board is not None else BOARD_SIZE
         x, y = pos
-        for row in range(BOARD_SIZE):
-            for col in range(BOARD_SIZE):
+        for row in range(size):
+            for col in range(size):
                 rect = TileRenderer.get_tile_rect(row, col)
                 if rect.collidepoint(x, y):
                     return (row, col)

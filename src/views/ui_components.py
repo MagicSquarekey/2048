@@ -347,17 +347,37 @@ class ScoreBox(UIComponent):
         # 数值同色微辉光 + 玻璃卡片
         draw_glow(surface, self.rect, self.value_color, alpha=22, blur=8, radius=RADIUS_MD)
         draw_card(surface, self.rect, RADIUS_MD, bg=self.bg_color)
-        # 顶部强调色饰条
-        bar_rect = pygame.Rect(self.rect.x + 14, self.rect.y + 4, self.rect.width - 28, 3)
+        # 顶部强调色饰条（与标题保持清晰间距）
+        bar_rect = pygame.Rect(self.rect.x + 14, self.rect.y + 5, self.rect.width - 28, 2)
         draw_rounded_rect(surface, self.value_color, bar_rect, 1)
-        # 标题
-        font_sm = get_font_manager().get_small()
-        draw_text_centered(surface, self.title, font_sm, self.title_color,
-                          (self.rect.centerx, self.rect.y + 18))
-        # 数值
-        font_lg = get_font_manager().get_large(bold=True)
-        draw_text_centered(surface, str(self.value), font_lg, self.value_color,
-                          (self.rect.centerx, self.rect.y + 42))
+        # 标题与数值按实际墨迹包围盒定位，避免字体行距导致压条/贴底
+        font_sm = get_font_manager().get_font(12, bold=False)
+        title_surf = font_sm.render(self.title, True, self.title_color)
+        tr = title_surf.get_bounding_rect()
+        dx = self.rect.centerx - (tr.left + tr.width / 2.0)
+        dy = (self.rect.y + 11) - tr.top
+        surface.blit(title_surf, (int(round(dx)), int(round(dy))))
+
+        text = str(self.value)
+        vsize = 26
+        value_surf = None
+        vr = None
+        while vsize >= 14:
+            font_lg = get_font_manager().get_font(vsize, bold=True)
+            cand = font_lg.render(text, True, self.value_color)
+            cr = cand.get_bounding_rect()
+            if cr.width <= self.rect.width - 20:
+                value_surf, vr = cand, cr
+                break
+            vsize -= 1
+        if value_surf is None or vr is None:
+            value_surf = get_font_manager().get_font(14, bold=True).render(
+                text, True, self.value_color
+            )
+            vr = value_surf.get_bounding_rect()
+        dx = self.rect.centerx - (vr.left + vr.width / 2.0)
+        dy = (self.rect.bottom - 6) - vr.bottom
+        surface.blit(value_surf, (int(round(dx)), int(round(dy))))
 
 
 class iOSAlert(UIComponent):

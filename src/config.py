@@ -15,12 +15,12 @@ MIN_WINDOW_HEIGHT = 360     # 最小可缩放窗口高 / Minimum resizable windo
 UI_SUPERSAMPLE = 2          # 静态图形超采样倍数 / Static-graphics supersampling factor
 
 # ========== 棋盘配置 ==========
-BOARD_SIZE = 4
-TILE_SIZE = 90          # 略微缩小以增加间距感
-TILE_GAP = 12           # 更宽松的间距
-BOARD_PADDING = 16      # 8pt网格对齐
-BOARD_X = (WINDOW_WIDTH - (TILE_SIZE * BOARD_SIZE + TILE_GAP * (BOARD_SIZE - 1))) // 2
-BOARD_Y = 118
+BOARD_SIZE = 6
+TILE_SIZE = 60          # 6x6 爽快版紧凑方块尺寸
+TILE_GAP = 8            # 清爽间隙
+BOARD_PADDING = 12      # 棋盘卡片内边距
+BOARD_X = (WINDOW_WIDTH - (TILE_SIZE * BOARD_SIZE + TILE_GAP * (BOARD_SIZE - 1) + 2 * BOARD_PADDING)) // 2
+BOARD_Y = 116
 
 # ========== 深空霓虹 - 背景渐变 ==========
 BG_GRADIENT_TOP = (22, 24, 48)        # 深靛蓝
@@ -125,7 +125,7 @@ MODE_CONFIG = {
     },
     "timed": {
         "name": "限时模式",
-        "description": "60 秒内挑战目标分数！",
+        "description": "60 秒内冲击 500 分！",
         "name_key": "mode_timed",
         "desc_key": "mode_timed_desc",
         "icon": "60″",
@@ -135,12 +135,12 @@ MODE_CONFIG = {
     },
     "challenge": {
         "name": "挑战模式",
-        "description": "限定步数内合成目标方块！",
+        "description": "100 步内合成目标 128",
         "name_key": "mode_challenge",
         "desc_key": "mode_challenge_desc",
         "icon": "128",
         "accent": ACCENT_PINK,
-        "move_limit": 50,
+        "move_limit": 100,
         "target_tile": 128,
     },
 }
@@ -206,10 +206,10 @@ FONT_SIZE_TINY = FONT_SIZE_CAPTION1
 
 # 方块数字字号映射
 TILE_FONT_SIZES = {
-    2: 36, 4: 36, 8: 36,
-    16: 34, 32: 34, 64: 34,
-    128: 30, 256: 30, 512: 30,
-    1024: 26, 2048: 26,
+    2: 28, 4: 28, 8: 28,
+    16: 26, 32: 26, 64: 26,
+    128: 22, 256: 22, 512: 22,
+    1024: 18, 2048: 18,
 }
 
 # ========== 圆角配置 ==========

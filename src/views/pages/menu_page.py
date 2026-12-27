@@ -21,6 +21,7 @@ from src.utils import (
     draw_text_centered, get_font_manager, lighten, point_in_rect,
 )
 from src.i18n import t
+from src.views.sound_manager import get_sound_manager
 
 
 class ModeCard:
@@ -28,6 +29,7 @@ class ModeCard:
 
     def __init__(self, x: int, y: int, w: int, h: int, mode_key: str, callback) -> None:
         cfg = MODE_CONFIG[mode_key]
+        self.mode_key = mode_key
         self.rect = pygame.Rect(x, y, w, h)
         self.accent = cfg["accent"]
         self.icon = cfg["icon"]
@@ -36,6 +38,14 @@ class ModeCard:
         self.callback = callback
         self.is_hovered = False
         self.is_pressed = False
+
+    def refresh_text(self) -> None:
+        """按当前语言刷新标题、描述与图标 / Refresh localized card text"""
+        cfg = MODE_CONFIG[self.mode_key]
+        self.accent = cfg["accent"]
+        self.icon = cfg["icon"]
+        self.name = t(cfg["name_key"])
+        self.desc = t(cfg["desc_key"])
 
     def handle_event(self, event: pygame.event.Event) -> bool:
         if event.type == pygame.MOUSEMOTION:
@@ -187,12 +197,21 @@ class MenuPage(Page):
 
     def _on_btn_click(self, action: str) -> None:
         """按钮点击回调 / Button click callback"""
+        get_sound_manager().play_sfx("click")
         self._target_page = action
 
     def on_enter(self, **kwargs: Any) -> None:
-        """进入页面时刷新数据 / Refresh data when entering page"""
+        """进入页面时刷新数据与多语言文本 / Refresh data and localized labels"""
         super().on_enter(**kwargs)
         self._target_page = None
+        self.subtitle_label.set_text(t("menu_subtitle"))
+        self.score_box.title = t("current_score")
+        self.best_box.title = t("best_score")
+        self.games_box.title = t("total_games")
+        self.btn_settings.text = t("settings")
+        self.btn_achievements.text = t("achievements")
+        for card in self.mode_cards:
+            card.refresh_text()
         dm = DataManager()
         self.best_box.set_value(dm.get("high_score", 0))
         self.games_box.set_value(dm.get("total_games", 0))
@@ -251,7 +270,7 @@ class MenuPage(Page):
         for btn in self.buttons:
             btn.draw(surface)
 
-        # 底部提示
-        font = get_font_manager().get_tiny()
+        # 底部提示（含 H 提示 / Z 撤销快捷键）
+        font = get_font_manager().get_font(FONT_SIZE_FOOTNOTE)
         draw_text_centered(surface, t("menu_hint"), font, COLOR_TEXT_TERTIARY,
                            (WINDOW_WIDTH // 2, WINDOW_HEIGHT - 20))

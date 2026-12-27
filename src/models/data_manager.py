@@ -169,14 +169,40 @@ class DataManager:
         self._data["total_games"] += 1
         self.save()
 
-    def update_mode_stats(self, mode: str, score: int) -> None:
-        """更新模式统计 / Update mode statistics"""
+    def update_mode_stats(self, mode: str, score: int, count_game: bool = True) -> None:
+        """更新模式统计；count_game=False 时只刷新最佳分不累计局数 / Update mode stats"""
         stats = self._data["mode_stats"].get(mode, {"played": 0, "best_score": 0})
-        stats["played"] += 1
+        stats.setdefault("played", 0)
+        stats.setdefault("best_score", 0)
+        if count_game:
+            stats["played"] += 1
         if score > stats["best_score"]:
             stats["best_score"] = score
         self._data["mode_stats"][mode] = stats
         self.save()
+
+    def record_game_result(self, mode: str, score: int, count_game: bool = True) -> bool:
+        """一次写入结算数据并只落盘一次 / Record result and save once
+
+        count_game=True 时累计 total_games 与模式 played；复活后的再次结算传
+        False，只刷新历史最高分与模式最佳分。
+        Returns:
+            是否刷新历史最高分 / Whether a new overall high score was set
+        """
+        is_new_record = score > self._data.get("high_score", 0) and score > 0
+        if score > self._data.get("high_score", 0):
+            self._data["high_score"] = score
+        if count_game:
+            self._data["total_games"] = self._data.get("total_games", 0) + 1
+
+        mode_stats = self._data.get("mode_stats", {})
+        stats = dict(mode_stats.get(mode, {"played": 0, "best_score": 0}))
+        stats["played"] = stats.get("played", 0) + (1 if count_game else 0)
+        stats["best_score"] = max(stats.get("best_score", 0), score)
+        mode_stats[mode] = stats
+        self._data["mode_stats"] = mode_stats
+        self.save()
+        return is_new_record
 
     def add_achievement(self, achievement_id: str) -> bool:
         """

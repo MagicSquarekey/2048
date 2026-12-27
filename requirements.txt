@@ -4,6 +4,9 @@
 # 游戏框架
 pygame>=2.5.0
 
+# 音效合成（src/views/sound_manager.py 运行时依赖）
+numpy>=1.21,<3
+
 # 配置管理
 python-dotenv>=1.0.0
 pyyaml>=6.0.1

@@ -5,8 +5,123 @@ import random
 import copy
 from typing import List, Optional, Tuple
 
-from src.config import BOARD_SIZE, TILE_2_PROBABILITY, INITIAL_TILES, WIN_TILE
+from src.config import BOARD_SIZE, INITIAL_TILES, WIN_TILE
 from src.models.tile import Tile
+
+
+def simulate_move_values(grid, direction: str):
+    """纯数值模拟一次滑动合并（不消耗随机数、不修改输入矩阵，兼容矩形矩阵）。
+
+    Returns:
+        (moved, gained, out_grid)：是否可移动、本次合并得分、模拟后的 rows×cols 数值矩阵（空格为 0）。
+    """
+    rows = len(grid) if grid is not None else 0
+    if rows == 0:
+        return False, 0, []
+    cols = max((len(r) for r in grid if r is not None), default=0)
+    out = [[0 for _ in range(cols)] for _ in range(rows)]
+    if cols == 0 or direction not in ("left", "right", "up", "down"):
+        return False, 0, out
+
+    def _val(r: int, c: int):
+        row = grid[r]
+        return row[c] if row is not None and c < len(row) else 0
+
+    gained = 0
+    line_count = rows if direction in ("left", "right") else cols
+    for line_idx in range(line_count):
+        if direction in ("left", "right"):
+            coords = [(line_idx, c) for c in range(cols)]
+            if direction == "right":
+                coords.reverse()
+        else:
+            coords = [(r, line_idx) for r in range(rows)]
+            if direction == "down":
+                coords.reverse()
+
+        vals = []
+        for r, c in coords:
+            v = _val(r, c)
+            if v:
+                vals.append(int(v))
+
+        merged_line = []
+        i = 0
+        while i < len(vals):
+            if i + 1 < len(vals) and vals[i] == vals[i + 1]:
+                nv = vals[i] * 2
+                merged_line.append(nv)
+                gained += nv
+                i += 2
+            else:
+                merged_line.append(vals[i])
+                i += 1
+
+        for pos_idx, (r, c) in enumerate(coords):
+            out[r][c] = merged_line[pos_idx] if pos_idx < len(merged_line) else 0
+
+    moved = False
+    for r in range(rows):
+        for c in range(cols):
+            if (_val(r, c) or 0) != out[r][c]:
+                moved = True
+                break
+        if moved:
+            break
+    return moved, gained, out
+
+
+def best_hint_direction(grid) -> Optional[str]:
+    """按空格、角落、平滑度与合并收益计算推荐方向；无合法方向返回 None。"""
+    rows = len(grid) if grid is not None else 0
+    cols = max((len(r) for r in grid if r is not None), default=0) if rows else 0
+    if rows == 0 or cols == 0:
+        return None
+
+    best_dir = None
+    best_score = None
+    for direction in ("left", "down", "right", "up"):
+        moved, gained, out_grid = simulate_move_values(grid, direction)
+        if not moved:
+            continue
+
+        empties = 0
+        max_val, max_r, max_c = 0, 0, 0
+        smooth = 0
+        pairs = 0
+        mono = 0
+        for r in range(rows):
+            for c in range(cols):
+                v = out_grid[r][c]
+                if not v:
+                    empties += 1
+                    continue
+                if v > max_val:
+                    max_val, max_r, max_c = v, r, c
+                if c + 1 < cols and out_grid[r][c + 1]:
+                    nb = out_grid[r][c + 1]
+                    smooth += abs(v - nb)
+                    if v == nb:
+                        pairs += 1
+                    if v < nb:
+                        mono += 1
+                if r + 1 < rows and out_grid[r + 1][c]:
+                    nb = out_grid[r + 1][c]
+                    smooth += abs(v - nb)
+                    if v == nb:
+                        pairs += 1
+                    if v < nb:
+                        mono += 1
+
+        corner = 1 if (max_r in (0, rows - 1) and max_c in (0, cols - 1)) else 0
+        score = (
+            empties * 26 + corner * 95 + pairs * 14 + gained * 0.32
+            - smooth * 0.65 - mono * 1.6
+        )
+        if best_score is None or score > best_score:
+            best_score = score
+            best_dir = direction
+    return best_dir
 
 
 class GameBoard:
@@ -70,16 +185,44 @@ class GameBoard:
                     cells.append((r, c))
         return cells
 
+    def current_max(self) -> int:
+        """返回当前盘面真实最大非空值（撤销/清块后随之回落）/ Live maximum on grid"""
+        max_val = 0
+        for row in self.grid:
+            for tile in row:
+                if tile is not None and tile.value > max_val:
+                    max_val = tile.value
+        return max_val
+
+    def values_grid(self) -> List[List[Optional[int]]]:
+        """提取纯数值矩阵（空格为 None），供提示算法无副作用使用 / Numeric value matrix"""
+        return [
+            [self.grid[r][c].value if self.grid[r][c] is not None else None
+             for c in range(self.size)]
+            for r in range(self.size)
+        ]
+
     def _spawn_tile(self) -> Optional[Tile]:
-        """在空位置随机生成新方块 / Spawn a new tile at a random empty cell"""
+        """升档刷砖：按当前盘面最大方块实时决定新砖档位 / Tiered tile spawn"""
         empty_cells = self.get_empty_cells()
         if not empty_cells:
             return None
         row, col = random.choice(empty_cells)
-        value = 2 if random.random() < TILE_2_PROBABILITY else 4
+        cur_max = self.current_max()
+        if cur_max >= 1024:
+            value = 64
+        elif cur_max >= 512:
+            value = 32
+        elif cur_max >= 256:
+            value = 16
+        elif cur_max >= 128:
+            value = 8
+        elif cur_max >= 64:
+            value = 4
+        else:
+            value = 2
         tile = Tile(value=value, row=row, col=col, is_new=True)
         self.grid[row][col] = tile
-        # 更新最大方块
         if value > self.max_tile:
             self.max_tile = value
         return tile
@@ -87,19 +230,15 @@ class GameBoard:
     def move(self, direction: str) -> bool:
         """
         执行滑动操作 / Execute a slide operation
-        
+
         Args:
             direction: 方向 "up", "down", "left", "right" / Direction
-            
+
         Returns:
             是否发生了移动（棋盘状态改变） / Whether the board state changed
         """
-        if self.is_game_over:
+        if self.is_game_over or direction not in ("up", "down", "left", "right"):
             return False
-
-        # 保存移动前状态用于撤销
-        prev_grid = self._clone_grid()
-        prev_score = self.score
 
         # 重置动画状态
         self.merged_positions = []
@@ -126,6 +265,14 @@ class GameBoard:
             self._check_game_state()
             return True
 
+        # 无效滑动不残留 prev_row/moved_tiles 动画标记，并收敛满盘死局状态
+        for row in self.grid:
+            for tile in row:
+                if tile is not None:
+                    tile.prev_row = None
+                    tile.prev_col = None
+        self.moved_tiles = []
+        self._check_game_state()
         return False
 
     def _slide_left(self) -> bool:
@@ -306,9 +453,35 @@ class GameBoard:
         Returns:
             是否撤销成功 / Whether undo was successful
         """
-        self.grid = prev_grid
+        new_grid: List[List[Optional[Tile]]] = [
+            [None for _ in range(self.size)] for _ in range(self.size)
+        ]
+        for r in range(min(self.size, len(prev_grid))):
+            row = prev_grid[r]
+            if row is None:
+                continue
+            for c in range(min(self.size, len(row))):
+                cell = row[c]
+                if cell is None:
+                    continue
+                if isinstance(cell, Tile):
+                    tile = copy.deepcopy(cell)
+                elif cell:
+                    tile = Tile(value=int(cell), row=r, col=c)
+                else:
+                    continue
+                tile.row, tile.col = r, c
+                tile.reset_animation()
+                new_grid[r][c] = tile
+
+        self.grid = new_grid
         self.score = prev_score
         self.is_game_over = False
+        self.last_move_score = 0
+        self.merged_positions = []
+        self.moved_tiles = []
+        self.max_tile = self.current_max()
+        self._check_game_state()
         return True
 
     def clean_min_tile(self) -> Optional[Tuple[int, int]]:
@@ -369,9 +542,18 @@ class GameBoard:
         board.is_won = data.get("is_won", False)
         board.keep_playing = data.get("keep_playing", False)
         for tile_data in data.get("tiles", []):
-            tile = Tile.from_dict(tile_data)
-            board.grid[tile.row][tile.col] = tile
+            if not isinstance(tile_data, dict):
+                continue
+            try:
+                tile = Tile.from_dict(tile_data)
+            except (KeyError, TypeError, ValueError):
+                continue
+            if 0 <= tile.row < board.size and 0 <= tile.col < board.size:
+                board.grid[tile.row][tile.col] = tile
         return board
+
+    simulate_move_values = staticmethod(simulate_move_values)
+    best_hint_direction = staticmethod(best_hint_direction)
 
     def __repr__(self) -> str:
         """棋盘的字符串表示 / String representation of the board"""
